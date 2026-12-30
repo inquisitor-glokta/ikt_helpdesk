@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Tiket prijavljen – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-6">
+    <div class="card text-center p-4">
+      <i class="bi bi-check-circle-fill text-success" style="font-size:3.5rem"></i>
+      <h4 class="mt-2">Tiket je uspešno prijavljen</h4>
+      <p class="display-6 fw-bold mb-1">#{{ ticket_id }}</p>
+      <p class="text-muted">IKT odsek je primio vašu prijavu i javiće vam se na telefon koji ste ostavili. Zapamtite broj tiketa za slučaj da zovete IKT odsek.</p>
+      <div>
+        <a href="{{ url_for('new_ticket') }}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Prijavi novi problem</a>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Početna</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

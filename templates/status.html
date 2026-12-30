@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Status tiketa – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-search me-2"></i>Provera statusa tiketa</div>
+      <div class="card-body">
+        <form method="get" class="input-group">
+          <input type="text" name="id" class="form-control" placeholder="Unesite broj tiketa (npr. 125)" value="{{ q }}" inputmode="numeric" autofocus required>
+          <button class="btn btn-primary" type="submit">Proveri</button>
+        </form>
+        {% if error %}<div class="alert alert-warning mt-3 mb-0">{{ error }}</div>{% endif %}
+        {% if result %}
+        <div class="border rounded p-3 mt-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+              <h5 class="mb-1">Tiket #{{ result.id }} <span class="badge text-bg-{{ result.status|status_class }}">{{ result.status }}</span></h5>
+              <div class="text-muted small">Prijavljen: {{ result.created_at|dt }} &middot; {{ result.category }}</div>
+            </div>
+            <div>
+              {% if result.assignee %}<span class="badge text-bg-primary"><i class="bi bi-person-check me-1"></i>Preuzeo: {{ result.assignee }}</span>
+              {% else %}<span class="badge text-bg-secondary"><i class="bi bi-hourglass-split me-1"></i>Još nije preuzet</span>{% endif %}
+            </div>
+          </div>
+          <p class="mb-0 mt-2">{{ result.text }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

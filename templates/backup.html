@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Bekap – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0"><i class="bi bi-hdd me-2"></i>Bekap baze</h3>
+  <form method="post" action="{{ url_for('backup_create') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-cloud-arrow-down me-1"></i>Napravi bekap sada</button>
+  </form>
+</div>
+<div class="alert alert-info">
+  Automatski bekap: <strong>{{ 'uključen' if enabled else 'isključen' }}</strong>
+  (jednom dnevno posle {{ hour }}:00, čuva se poslednjih {{ keep }}).
+  Bekap obuhvata samo bazu; folder <code>uploads/</code> kopirajte zasebno.
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Fajl</th><th>Napravljen</th><th>Veličina</th><th></th></tr></thead>
+      <tbody>
+        {% for b in backups %}
+        <tr>
+          <td><code>{{ b.name }}</code></td><td>{{ b.time|dt }}</td><td>{{ b.size|filesize }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('backup_download', name=b.name) }}"><i class="bi bi-download"></i> Preuzmi</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-3">Još nema bekapa.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

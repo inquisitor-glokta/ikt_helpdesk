@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Izmena jedinice – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-pencil me-2"></i>Izmena jedinice</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="mb-3">
+            <label class="form-label">Naziv</label>
+            <input type="text" name="name" class="form-control" maxlength="128" value="{{ d.name }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Nadređena jedinica</label>
+            <select name="parent_id" class="form-select">
+              <option value="">— glavna jedinica (bez nadređene) —</option>
+              {% for id_, label in parent_opts %}<option value="{{ id_ }}" {{ 'selected' if d.parent_id == id_ }}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <a href="{{ url_for('departments') }}" class="btn btn-outline-secondary">Otkaži</a>
+          <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Sačuvaj</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

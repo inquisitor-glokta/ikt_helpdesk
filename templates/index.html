@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Početna – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="p-4 p-md-5 mb-4 bg-body rounded-3 shadow-sm text-center">
+  <i class="bi bi-headset text-primary" style="font-size:3.5rem"></i>
+  <h1 class="fw-bold mt-2">IKT Helpdesk</h1>
+  <p class="lead text-muted">Prijavite problem sa računarom, štampačem, mrežom ili aplikacijom, a IKT odsek će ga preuzeti.</p>
+  <a href="{{ url_for('new_ticket') }}" class="btn btn-primary btn-lg me-2"><i class="bi bi-plus-circle me-1"></i>Prijavi problem</a>
+  {% if current_user.is_authenticated %}
+  <a href="{{ url_for('tickets') }}" class="btn btn-outline-secondary btn-lg"><i class="bi bi-list-ul me-1"></i>Pregled tiketa</a>
+  {% else %}
+  <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg"><i class="bi bi-box-arrow-in-right me-1"></i>Prijava za IKT</a>
+  {% endif %}
+  <form method="get" action="{{ url_for('ticket_status') }}" class="input-group mx-auto mt-4" style="max-width:420px">
+    <input type="text" name="id" class="form-control" placeholder="Broj prijavljenog tiketa" inputmode="numeric">
+    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search me-1"></i>Proveri status</button>
+  </form>
+</div>
+{% if counts %}
+<div class="row g-3">
+  <div class="col-6 col-md"><div class="card stat-card text-center p-3"><div class="text-muted">Ukupno tiketa</div><div class="display-6">{{ counts['Ukupno'] }}</div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card text-center p-3"><div class="text-danger">Otvoreni</div><div class="display-6">{{ counts['Otvoren'] }}</div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card text-center p-3"><div class="text-warning">U radu</div><div class="display-6">{{ counts['U radu'] }}</div></div></div>
+  <div class="col-6 col-md"><div class="card stat-card text-center p-3"><div class="text-success">Rešeni</div><div class="display-6">{{ counts['Rešen'] }}</div></div></div>
+  <div class="col-12 col-md"><div class="card stat-card text-center p-3"><div class="text-danger"><i class="bi bi-exclamation-octagon me-1"></i>Kritični (nerešeni)</div><div class="display-6">{{ counts['Kritični'] }}</div></div></div>
+</div>
+{% endif %}
+{% endblock %}

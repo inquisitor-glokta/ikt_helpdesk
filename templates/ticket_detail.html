@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Tiket #{{ t.id }} – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h3 class="mb-0">Tiket #{{ t.id }}
+    <span class="badge text-bg-{{ t.status|status_class }} ms-2">{{ t.status }}</span>
+    <span class="badge text-bg-{{ PRIORITY_CLASS[t.priority] }}">{{ t.priority }}</span>
+    <span class="badge text-bg-{{ t.sla_state|sla_class }}">{{ t.sla_label }}</span>
+  </h3>
+  <div class="d-flex gap-2 no-print">
+    <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Štampa</button>
+    {% if current_user.is_authenticated %}
+    <a class="btn btn-outline-danger" href="{{ url_for('ticket_pdf', ticket_id=t.id) }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF radni nalog</a>
+    {% if t.assigned_to_id != current_user.id and t.status != 'Rešen' %}
+    <form method="post" action="{{ url_for('take_ticket', ticket_id=t.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-warning" type="submit"><i class="bi bi-hand-index-thumb me-1"></i>Preuzmi tiket</button>
+    </form>
+    {% endif %}
+    {% endif %}
+    <a href="{{ url_for('tickets') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Nazad</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header">Podaci o prijavi</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Jedinica</dt><dd class="col-sm-8">{{ t.department.full_name }}</dd>
+          <dt class="col-sm-4">Kancelarija</dt><dd class="col-sm-8">{{ t.office }}</dd>
+          <dt class="col-sm-4">Telefon / lokal</dt><dd class="col-sm-8">{{ t.phone }}</dd>
+          <dt class="col-sm-4">Kategorija</dt><dd class="col-sm-8">{{ t.category }}</dd>
+          <dt class="col-sm-4">Dodeljen</dt><dd class="col-sm-8">{{ t.assignee.full_name if t.assignee else '—' }}</dd>
+          <dt class="col-sm-4">Prijavljen</dt><dd class="col-sm-8">{{ t.created_at|dt }}</dd>
+          <dt class="col-sm-4">SLA rok ({{ t.sla_hours }} h)</dt><dd class="col-sm-8">{{ t.sla_deadline|dt }}</dd>
+          <dt class="col-sm-4">Zatvoren</dt><dd class="col-sm-8">{{ t.closed_at|dt }}</dd>
+          {% if t.closed_at %}
+          <dt class="col-sm-4">Vreme rešavanja</dt><dd class="col-sm-8">{{ (t.closed_at - t.created_at)|dur }}</dd>
+          <dt class="col-sm-4">Rešio</dt><dd class="col-sm-8">{{ t.resolver.full_name if t.resolver else '—' }}</dd>
+          {% endif %}
+          {% if current_user.is_authenticated %}
+          <dt class="col-sm-4">Računar</dt><dd class="col-sm-8"><code>{{ t.ip_address or '—' }}</code>
+            {% if t.hostname %}<i class="bi bi-arrow-right-short"></i><strong>{{ t.hostname }}</strong>{% else %}<span class="text-muted">(ime računara nije razrešeno)</span>{% endif %}</dd>
+          {% endif %}
+        </dl>
+        <hr>
+        <h6>Opis problema</h6>
+        <div class="pre-wrap">{{ t.description }}</div>
+        {% if t.attachments %}
+        <hr>
+        <h6><i class="bi bi-paperclip me-1"></i>Prilozi</h6>
+        <ul class="list-unstyled mb-0">
+          {% for a in t.attachments %}
+          <li class="mb-1">
+            <a href="{{ url_for('attachment', att_id=a.id) }}" {% if a.is_image %}target="_blank"{% endif %}>
+              <i class="bi {{ 'bi-file-earmark-image' if a.is_image else 'bi-file-earmark' }} me-1"></i>{{ a.original_name }}</a>
+            <span class="text-muted small">({{ a.size|filesize }}, {{ a.uploaded_by or '—' }}, {{ a.uploaded_at|dt }})</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+    {% if current_user.is_authenticated %}
+    <div class="card no-print">
+      <div class="card-header"><i class="bi bi-tools me-2"></i>Obrada tiketa</div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Status</label>
+              <select name="status" class="form-select">
+                {% for s in STATUSES %}<option value="{{ s }}" {{ 'selected' if t.status == s }}>{{ s }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Prioritet</label>
+              <select name="priority" class="form-select">
+                {% for p in PRIORITIES %}<option value="{{ p }}" {{ 'selected' if t.priority == p }}>{{ p }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Dodeljen tehničaru</label>
+              <select name="assigned_to" class="form-select">
+                <option value="0">— nedodeljen —</option>
+                {% for u in techs %}<option value="{{ u.id }}" {{ 'selected' if t.assigned_to_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Kategorija problema</label>
+              <select name="category" class="form-select">
+                {% for c in CATEGORIES %}<option value="{{ c }}" {{ 'selected' if t.category == c }}>{{ c }}</option>{% endfor %}
+                {% if t.category not in CATEGORIES %}<option value="{{ t.category }}" selected>{{ t.category }} (sakrivena)</option>{% endif %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Evidencija rada (šta je urađeno)</label>
+              <textarea name="note" rows="4" class="form-control" placeholder="Opišite izvršenu intervenciju..."></textarea>
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" name="internal" value="1" id="internalChk">
+                <label class="form-check-label" for="internalChk"><i class="bi bi-lock me-1"></i>Interna napomena (vide je samo IKT tehničari)</label>
+              </div>
+              <div class="form-text">Intervencija će biti upisana na ime: <strong>{{ current_user.full_name }}</strong>.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Dodaj prilog</label>
+              <input type="file" name="files" class="form-control" multiple>
+            </div>
+          </div>
+          <button class="btn btn-success mt-3" type="submit"><i class="bi bi-check2-circle me-1"></i>Sačuvaj</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-clock-history me-2"></i>Istorija intervencija IKT odseka</div>
+      <div class="card-body">
+        {% if logs %}
+        <div class="timeline">
+          {% for l in logs %}
+          <div class="timeline-item">
+            <div class="small text-muted">{{ l.created_at|dt }} &middot; <strong>{{ l.tech_name }}</strong>
+              {% if l.internal %}<span class="badge text-bg-dark ms-1"><i class="bi bi-lock"></i> interno</span>{% endif %}</div>
+            <div class="pre-wrap">{{ l.note }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Još uvek nema evidentiranih intervencija.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

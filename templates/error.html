@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Greška {{ code }} – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card text-center p-4">
+      <i class="bi bi-exclamation-triangle text-warning" style="font-size:3rem"></i>
+      <h4 class="mt-2">Greška {{ code }}</h4>
+      <p class="text-muted">{{ msg }}</p>
+      <div>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Početna</a>
+        {% if not current_user.is_authenticated %}<a href="{{ url_for('login') }}" class="btn btn-outline-secondary">Prijava</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

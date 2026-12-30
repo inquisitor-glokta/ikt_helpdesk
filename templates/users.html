@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_pagination.html" as pg %}
+{% block title %}Korisnici – IKT Helpdesk{% endblock %}
+{% block content %}
+<h3 class="mb-3"><i class="bi bi-people me-2"></i>Upravljanje IKT korisnicima</h3>
+<div class="card mb-4">
+  <div class="card-header">Dodaj novog korisnika</div>
+  <div class="card-body">
+    <form method="post" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="col-md-3"><input type="text" name="username" class="form-control" placeholder="Korisničko ime" required></div>
+      <div class="col-md-3"><input type="text" name="full_name" class="form-control" placeholder="Ime i prezime" required></div>
+      <div class="col-md-2">
+        <select name="role" class="form-select">
+          {% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k == 'tehnicar' }}>{{ v }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><input type="password" name="password" class="form-control" placeholder="Početna lozinka" minlength="{{ min_pw }}" required autocomplete="new-password"></div>
+      <div class="col-md-2 d-grid"><button class="btn btn-primary" type="submit"><i class="bi bi-person-plus me-1"></i>Dodaj</button></div>
+    </form>
+    <div class="form-text">Novi korisnik mora promeniti lozinku pri prvoj prijavi (min. {{ min_pw }} karaktera).</div>
+  </div>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Korisničko ime</th><th>Ime i prezime</th><th>Radno mesto</th><th>Status</th><th>Nova lozinka</th><th class="text-end">Akcije</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.full_name }}</td>
+          <td>
+            <form method="post" action="{{ url_for('change_role', user_id=u.id) }}" class="d-flex gap-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if u.role == k }}>{{ v }}</option>{% endfor %}
+              </select>
+            </form>
+          </td>
+          <td>{% if u.active %}<span class="badge text-bg-success">Aktivan</span>{% else %}<span class="badge text-bg-secondary">Deaktiviran</span>{% endif %}
+              {% if u.must_change_password %}<span class="badge text-bg-warning">čeka promenu lozinke</span>{% endif %}</td>
+          <td>
+            <form method="post" action="{{ url_for('reset_password', user_id=u.id) }}" class="d-flex gap-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="password" name="password" class="form-control form-control-sm" placeholder="Nova lozinka" minlength="{{ min_pw }}" required autocomplete="new-password">
+              <button class="btn btn-sm btn-outline-primary" type="submit" title="Resetuj lozinku"><i class="bi bi-key"></i></button>
+            </form>
+          </td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('toggle_user', user_id=u.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              {% if u.active %}
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-person-x me-1"></i>Deaktiviraj</button>
+              {% else %}
+              <button class="btn btn-sm btn-outline-success" type="submit"><i class="bi bi-person-check me-1"></i>Aktiviraj</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pg.render(pagination, 'users', {}) }}
+</div>
+{% endblock %}

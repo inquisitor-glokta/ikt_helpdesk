@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Statistika – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h3 class="mb-0"><i class="bi bi-bar-chart-line me-2"></i>Statistika i izveštaji</h3>
+  {% if show_all %}
+  <a class="btn btn-success" href="{{ url_for('stats_export', all=1) }}"><i class="bi bi-file-earmark-excel me-1"></i>Izvoz u Excel</a>
+  {% else %}
+  <a class="btn btn-success" href="{{ url_for('stats_export', **{'from': d_from.isoformat(), 'to': d_to.isoformat()}) }}"><i class="bi bi-file-earmark-excel me-1"></i>Izvoz u Excel</a>
+  {% endif %}
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Od datuma</label>
+        <input type="date" name="from" class="form-control" value="{{ d_from.isoformat() if d_from else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Do datuma</label>
+        <input type="date" name="to" class="form-control" value="{{ d_to.isoformat() if d_to else '' }}">
+      </div>
+      <div class="col-md-6 d-flex gap-2 flex-wrap">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Primeni</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('stats') }}">Tekući mesec</a>
+        <a class="btn btn-outline-secondary" href="{{ url_for('stats', all=1) }}">Ukupno</a>
+      </div>
+    </form>
+    <div class="small text-muted mt-2">
+      Prikazani period:
+      <strong>{% if show_all %}svi tiketi{% else %}{{ d_from.strftime('%d.%m.%Y') }} – {{ d_to.strftime('%d.%m.%Y') }}{% endif %}</strong>
+      (prema datumu prijave tiketa)
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg"><div class="card stat-card text-center p-3"><div class="text-muted">Ukupno</div><div class="display-6">{{ summary.total }}</div></div></div>
+  <div class="col-6 col-lg"><div class="card stat-card text-center p-3"><div class="text-danger">Otvoreni</div><div class="display-6">{{ summary.open }}</div></div></div>
+  <div class="col-6 col-lg"><div class="card stat-card text-center p-3"><div class="text-warning">U radu</div><div class="display-6">{{ summary.progress }}</div></div></div>
+  <div class="col-6 col-lg"><div class="card stat-card text-center p-3"><div class="text-success">Rešeni</div><div class="display-6">{{ summary.resolved }}</div></div></div>
+  <div class="col-12 col-lg"><div class="card stat-card text-center p-3"><div class="text-muted">Prosečno vreme rešavanja</div><div class="fs-4 fw-bold">{{ summary.avg|dur }}</div></div></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card stat-card text-center p-3"><div class="text-muted">SLA ispunjenost (rešeni)</div><div class="fs-3 fw-bold">{{ (summary.sla_pct ~ ' %') if summary.sla_pct is not none else '—' }}</div></div></div>
+  <div class="col-md-4"><div class="card stat-card text-center p-3"><div class="text-danger">Nerešeni sa probijenim SLA</div><div class="fs-3 fw-bold">{{ summary.overdue_open }}</div></div></div>
+  <div class="col-md-4"><div class="card stat-card text-center p-3"><div class="text-muted">Nerešeni, nedodeljeni</div><div class="fs-3 fw-bold">{{ summary.unassigned }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8"><div class="card"><div class="card-header">Tiketi po danima</div><div class="card-body"><canvas id="chDaily" height="110"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header">Status tiketa</div><div class="card-body"><canvas id="chStatus" height="220"></canvas></div></div></div>
+  <div class="col-12"><div class="card"><div class="card-header">Kvarovi po kategorijama</div><div class="card-body"><div style="position:relative;height:{{ [cat_rows|length * 28 + 70, 160]|max }}px"><canvas id="chCat"></canvas></div></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Statistika po organizacionim jedinicama</div>
+  <div class="table-responsive">
+    <table class="table table-striped mb-0">
+      <thead class="table-light"><tr><th>Organizaciona jedinica <span class="fw-normal text-muted small">(zbirovi uključuju podređene jedinice)</span></th><th class="text-center">Ukupno</th><th class="text-center">Otvoreni</th><th class="text-center">U radu</th><th class="text-center">Rešeni</th></tr></thead>
+      <tbody>
+        {% for r in dept_rows %}
+        <tr><td style="padding-left: {{ 0.75 + r.depth * 1.5 }}rem" class="{{ 'fw-semibold' if r.depth == 0 }}">{{ r.name }}{% if r.own != r.total %} <span class="text-muted small">(direktno {{ r.own }})</span>{% endif %}</td><td class="text-center">{{ r.total }}</td><td class="text-center">{{ r.open }}</td><td class="text-center">{{ r.progress }}</td><td class="text-center">{{ r.resolved }}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="table-light fw-bold">
+        <tr><td>Ukupno</td><td class="text-center">{{ summary.total }}</td><td class="text-center">{{ summary.open }}</td><td class="text-center">{{ summary.progress }}</td><td class="text-center">{{ summary.resolved }}</td></tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Po kategorijama</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead class="table-light"><tr><th>Kategorija</th><th class="text-center">Ukupno</th><th class="text-center">Rešeno</th></tr></thead>
+          <tbody>{% for r in cat_rows %}<tr><td>{{ r.name }}</td><td class="text-center">{{ r.total }}</td><td class="text-center">{{ r.resolved }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Po prioritetu i SLA</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead class="table-light"><tr><th>Prioritet</th><th class="text-center">Ukupno</th><th class="text-center">Rešeno</th><th class="text-center">SLA probijen</th></tr></thead>
+          <tbody>{% for r in prio_rows %}<tr><td><span class="badge text-bg-{{ PRIORITY_CLASS[r.name] }}">{{ r.name }}</span></td><td class="text-center">{{ r.total }}</td><td class="text-center">{{ r.resolved }}</td><td class="text-center">{{ r.breached }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Učinak po IKT tehničaru</div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead class="table-light"><tr><th>Tehničar</th><th class="text-center">Intervencije</th><th class="text-center">Rešeni</th></tr></thead>
+          <tbody>
+            {% for r in tech_rows %}
+            <tr><td>{{ r.name }}</td><td class="text-center">{{ r.interventions }}</td><td class="text-center">{{ r.resolved }}</td></tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-3">Nema podataka za izabrani period.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script>
+(function () {
+  if (typeof Chart === "undefined") { return; }
+  var d = {{ charts|tojson }};
+  new Chart(document.getElementById("chDaily"), {
+    type: "line",
+    data: { labels: d.days, datasets: [
+      { label: "Prijavljeno", data: d.created, borderColor: "#0d6efd", backgroundColor: "rgba(13,110,253,.15)", fill: true, tension: .25 },
+      { label: "Rešeno", data: d.closed, borderColor: "#198754", backgroundColor: "rgba(25,135,84,.15)", fill: true, tension: .25 }
+    ]},
+    options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+  new Chart(document.getElementById("chStatus"), {
+    type: "doughnut",
+    data: { labels: ["Otvoren", "U radu", "Rešen"], datasets: [{ data: d.status_vals, backgroundColor: ["#dc3545", "#ffc107", "#198754"] }] }
+  });
+  new Chart(document.getElementById("chCat"), {
+    type: "bar",
+    data: { labels: d.cats, datasets: [{ label: "Broj tiketa", data: d.cat_vals, backgroundColor: "#0d6efd" }] },
+    options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+})();
+</script>
+{% endblock %}

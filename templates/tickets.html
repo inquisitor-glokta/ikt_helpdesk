@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% import "_pagination.html" as pg %}
+{% block title %}Tiketi – IKT Helpdesk{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0"><i class="bi bi-list-ul me-2"></i>Lista tiketa <small class="text-muted fs-6">({{ pagination.total }})</small></h3>
+  <a href="{{ url_for('new_ticket') }}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Novi tiket</a>
+</div>
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2">
+      <div class="col-6 col-md-2">
+        <select name="status" class="form-select">
+          <option value="">Svi statusi</option>
+          {% for s in STATUSES %}<option value="{{ s }}" {{ 'selected' if f_status == s }}>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="priority" class="form-select">
+          <option value="">Svi prioriteti</option>
+          {% for p in PRIORITIES %}<option value="{{ p }}" {{ 'selected' if f_prio == p }}>{{ p }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="department_id" class="form-select">
+          <option value="">Svi odseci</option>
+          {% for id_, label in dept_opts %}<option value="{{ id_ }}" {{ 'selected' if f_dept == id_ }}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <input type="text" name="q" class="form-control" placeholder="Pretraga (ID, opis, kancelarija, telefon)" value="{{ f_q }}">
+      </div>
+      <div class="col-md-2">
+        <select name="sort" class="form-select">
+          <option value="new" {{ 'selected' if f_sort != 'priority' }}>Najnoviji prvo</option>
+          <option value="priority" {{ 'selected' if f_sort == 'priority' }}>Po prioritetu</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="per_page" class="form-select" title="Tiketa po strani">
+          {% for n in [10, 20, 50, 100] %}<option value="{{ n }}" {{ 'selected' if f_per == n }}>{{ n }} po strani</option>{% endfor %}
+        </select>
+      </div>
+      {% if current_user.is_authenticated %}
+      <div class="col-12 d-flex gap-3 align-items-center">
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="mine" value="1" id="fMine" {{ 'checked' if f_mine }}><label class="form-check-label" for="fMine">Samo moji tiketi</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="unassigned" value="1" id="fUn" {{ 'checked' if f_unassigned }}><label class="form-check-label" for="fUn">Nedodeljeni</label></div>
+      </div>
+      {% endif %}
+      <div class="col-12 d-flex gap-2">
+        <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search me-1"></i>Filtriraj</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('tickets') }}">Poništi</a>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div id="ticketsContainer">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>#</th><th>Prijavljen</th><th>Jedinica</th><th>Kategorija</th><th>Prioritet</th><th>Opis</th><th>Status</th><th>Dodeljen</th><th>SLA</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for t in pagination.items %}
+        <tr data-id="{{ t.id }}">
+          <td class="fw-semibold">#{{ t.id }}</td>
+          <td class="text-nowrap">{{ t.created_at|dt }}</td>
+          <td>{{ t.department.name }}<div class="small text-muted">{% if t.department.parents_label %}{{ t.department.parents_label }} &middot; {% endif %}kanc. {{ t.office }}</div></td>
+          <td>{{ t.category }}</td>
+          <td><span class="badge text-bg-{{ PRIORITY_CLASS[t.priority] }}">{{ t.priority }}</span></td>
+          <td>{{ t.description|truncate(60) }}{% if t.attachments %} <i class="bi bi-paperclip"></i>{% endif %}</td>
+          <td><span class="badge text-bg-{{ t.status|status_class }}">{{ t.status }}</span></td>
+          <td class="text-nowrap">{{ t.assignee.full_name if t.assignee else '—' }}</td>
+          <td class="text-nowrap"><span class="badge text-bg-{{ t.sla_state|sla_class }}">{{ t.sla_label }}</span></td>
+          <td class="text-end"><a href="{{ url_for('ticket_detail', ticket_id=t.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="text-center text-muted py-4">Nema tiketa za zadate kriterijume.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pg.render(pagination, 'tickets', qargs) }}
+  </div>
+</div>
+{% endblock %}

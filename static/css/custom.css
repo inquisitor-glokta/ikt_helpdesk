@@ -1,0 +1,33 @@
+body { background-color: #f4f6f9; min-height: 100vh; display: flex; flex-direction: column; }
+[data-bs-theme="dark"] body { background-color: #15181c; }
+main { flex: 1; }
+.navbar-brand { font-weight: 600; letter-spacing: .3px; }
+.card { border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); border-radius: .6rem; }
+.card-header { background: var(--bs-body-bg); font-weight: 600; border-bottom: 1px solid var(--bs-border-color); }
+.stat-card .display-6 { font-weight: 700; }
+.pre-wrap { white-space: pre-wrap; word-break: break-word; }
+.timeline { border-left: 3px solid #0d6efd; padding-left: 1rem; }
+.timeline-item { margin-bottom: 1rem; position: relative; }
+.timeline-item::before { content: ""; position: absolute; left: -1.4rem; top: .35rem;
+  width: .75rem; height: .75rem; background: #0d6efd; border-radius: 50%; }
+footer { font-size: .85rem; }
+.table thead th { white-space: nowrap; }
+#newTicketAlert { position: fixed; top: 70px; right: 20px; z-index: 1080; max-width: 420px; }
+@media print {
+  .no-print, nav, footer, .btn { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .card { box-shadow: none !important; border: 1px solid #ccc !important; }
+  .col-lg-7, .col-lg-5 { width: 100% !important; flex: 0 0 100% !important; }
+}
+
+@keyframes flashrow { from { background-color: rgba(255, 193, 7, .55); } to { background-color: transparent; } }
+tr.row-new > td { animation: flashrow 4s ease-out; }
+
+.navbar .nav-link { display: flex; align-items: center; gap: .4rem; white-space: nowrap; font-size: .93rem; padding: .55rem .7rem; }
+.navbar .nav-link i { font-size: 1rem; line-height: 1; }
+.navbar .nav-link .badge { margin-left: .15rem; }
+.navbar .dropdown-toggle::after { margin-left: .2rem; }
+@media (min-width: 1200px) {
+  .navbar .nav-link { border-radius: .4rem; }
+  .navbar .nav-link:hover { background: rgba(255,255,255,.08); }
+}
