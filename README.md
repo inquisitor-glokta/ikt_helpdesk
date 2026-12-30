@@ -36,7 +36,6 @@
 
 <p align="center">
   <img src="docs/prijava.png" width="45%" alt="Prijava tiketa">
-  <!-<img src="docs/lista.png" width="45%" alt="Lista tiketa">-->
 </p>
 
 
